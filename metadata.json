@@ -1,0 +1,6 @@
+{
+  "name": "VELORA",
+  "description": "Free virtual entertainment and gaming platform with Slots, Roulette, Blackjack, Video Poker, Dice, Crash Simulator, VIP Club, Daily Rewards, Missions, Leaderboards, and Admin Dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

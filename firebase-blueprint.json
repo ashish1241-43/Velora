@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server-verified administrator registry entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated VELORA player profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "suspended": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "animationsEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "privacyPublicProfile": { "type": "boolean" },
+        "vipLevel": { "type": "string", "enum": ["BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "ELITE"] },
+        "xp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "avatarId", "email", "role", "suspended", "soundEnabled", "animationsEnabled", "notificationsEnabled", "privacyPublicProfile", "vipLevel", "xp", "createdAt", "updatedAt"]
+    },
+    "UserStats": {
+      "title": "UserStats",
+      "description": "Cumulative virtual gaming statistics for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gamesPlayed": { "type": "integer" },
+        "gamesWon": { "type": "integer" },
+        "totalVirtualPointsEarned": { "type": "integer" },
+        "highestWin": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "slotsPlayed": { "type": "integer" },
+        "roulettePlayed": { "type": "integer" },
+        "blackjackPlayed": { "type": "integer" },
+        "pokerPlayed": { "type": "integer" },
+        "dicePlayed": { "type": "integer" },
+        "crashPlayed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gamesPlayed", "gamesWon", "totalVirtualPointsEarned", "highestWin", "currentStreak", "longestStreak", "slotsPlayed", "roulettePlayed", "blackjackPlayed", "pokerPlayed", "dicePlayed", "crashPlayed", "createdAt", "updatedAt"]
+    },
+    "VirtualWallet": {
+      "title": "VirtualWallet",
+      "description": "Non-transferable virtual entertainment coin wallet starting at 10,000 coins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "balance": { "type": "integer" },
+        "totalEarned": { "type": "integer" },
+        "totalBonusClaimed": { "type": "integer" },
+        "totalSpentInGames": { "type": "integer" },
+        "lastDailyClaimDay": { "type": "string" },
+        "dailyStreak": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "balance", "totalEarned", "totalBonusClaimed", "totalSpentInGames", "lastDailyClaimDay", "dailyStreak", "createdAt", "updatedAt"]
+    },
+    "VirtualTransaction": {
+      "title": "VirtualTransaction",
+      "description": "Immutable virtual coin ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["WELCOME_BONUS", "GAME_PLAY", "GAME_WIN", "DAILY_REWARD", "MISSION_REWARD", "ACHIEVEMENT_REWARD", "ADMIN_GRANT", "ADMIN_DEDUCT"] },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "description": { "type": "string" },
+        "gameId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "balanceAfter", "description", "gameId", "createdAt"]
+    },
+    "GameCatalogItem": {
+      "title": "GameCatalogItem",
+      "description": "Playable virtual game configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["SLOTS", "CASINO", "LIVE_SIM", "ORIGINALS"] },
+        "description": { "type": "string" },
+        "badge": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "minStake": { "type": "integer" },
+        "maxStake": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "category", "description", "badge", "enabled", "minStake", "maxStake", "sortOrder", "updatedAt"]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Immutable completed virtual game round record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "stake": { "type": "integer" },
+        "payout": { "type": "integer" },
+        "netChange": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "DRAW"] },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gameId", "gameName", "stake", "payout", "netChange", "xpEarned", "outcome", "summary", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII player ranking snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "vipLevel": { "type": "string" },
+        "xp": { "type": "integer" },
+        "virtualPoints": { "type": "integer" },
+        "dailyPoints": { "type": "integer" },
+        "weeklyPoints": { "type": "integer" },
+        "monthlyPoints": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "avatarId", "vipLevel", "xp", "virtualPoints", "dailyPoints", "weeklyPoints", "monthlyPoints", "gamesPlayed", "publicVisible", "updatedAt"]
+    },
+    "DailyRewardClaim": {
+      "title": "DailyRewardClaim",
+      "description": "Immutable daily reward claim keyed by uid_YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "streakDay": { "type": "integer" },
+        "coinsAwarded": { "type": "integer" },
+        "xpAwarded": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayKey", "streakDay", "coinsAwarded", "xpAwarded", "createdAt"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "Platform mission definition.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "missionType": { "type": "string" },
+        "targetCount": { "type": "integer" },
+        "rewardCoins": { "type": "integer" },
+        "rewardXp": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "missionType", "targetCount", "rewardCoins", "rewardXp", "active", "updatedAt"]
+    },
+    "MissionProgress": {
+      "title": "MissionProgress",
+      "description": "Per-user mission progress and claim state.",
+      "type": "object",
+      "properties": {
+        "missionId": { "type": "string" },
+        "progress": { "type": "integer" },
+        "targetCount": { "type": "integer" },
+        "claimed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionId", "progress", "targetCount", "claimed", "updatedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Platform achievement definition.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardXp": { "type": "integer" },
+        "threshold": { "type": "integer" },
+        "category": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "iconKey", "rewardCoins", "rewardXp", "threshold", "category", "active", "updatedAt"]
+    },
+    "UnlockedAchievement": {
+      "title": "UnlockedAchievement",
+      "description": "Immutable unlocked achievement record for a user.",
+      "type": "object",
+      "properties": {
+        "achievementId": { "type": "string" },
+        "title": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardXp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["achievementId", "title", "rewardCoins", "rewardXp", "createdAt"]
+    },
+    "VipLevel": {
+      "title": "VipLevel",
+      "description": "VIP loyalty tier definition.",
+      "type": "object",
+      "properties": {
+        "levelId": { "type": "string" },
+        "name": { "type": "string" },
+        "rank": { "type": "integer" },
+        "minXp": { "type": "integer" },
+        "perkSummary": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["levelId", "name", "rank", "minXp", "perkSummary", "active", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform-wide announcement banner.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "category", "active", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Player support ticket.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "category": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "CLOSED"] },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "category", "subject", "status", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "TicketMessage": {
+      "title": "TicketMessage",
+      "description": "Reply message inside a support ticket.",
+      "type": "object",
+      "properties": {
+        "ticketOwnerId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketOwnerId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User notification item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "read", "createdAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable admin audit log entry.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetId", "details", "createdAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Global VELORA platform settings.",
+      "type": "object",
+      "properties": {
+        "appTitle": { "type": "string" },
+        "tagline": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "supportEmail": { "type": "string" },
+        "supportHours": { "type": "string" },
+        "dailyBaseReward": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appTitle", "tagline", "maintenanceMode", "supportEmail", "supportHours", "dailyBaseReward", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Verified administrator role documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profiles and account preferences."
+    },
+    "/users/{userId}/missionProgress/{missionId}": {
+      "schema": { "$ref": "#/entities/MissionProgress" },
+      "description": "Player mission progress and claim status."
+    },
+    "/users/{userId}/unlockedAchievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UnlockedAchievement" },
+      "description": "Player unlocked achievements."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Player notifications."
+    },
+    "/userStats/{userId}": {
+      "schema": { "$ref": "#/entities/UserStats" },
+      "description": "Player gameplay statistics."
+    },
+    "/virtualWallets/{userId}": {
+      "schema": { "$ref": "#/entities/VirtualWallet" },
+      "description": "Player virtual coin wallets."
+    },
+    "/virtualTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/VirtualTransaction" },
+      "description": "Immutable virtual wallet transactions."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/GameCatalogItem" },
+      "description": "Catalog of virtual games."
+    },
+    "/gameSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/GameSession" },
+      "description": "Recorded game rounds."
+    },
+    "/leaderboards/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard entries without PII."
+    },
+    "/dailyRewards/{claimId}": {
+      "schema": { "$ref": "#/entities/DailyRewardClaim" },
+      "description": "Daily reward claim records."
+    },
+    "/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/Mission" },
+      "description": "Platform missions catalog."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Platform achievements catalog."
+    },
+    "/vipLevels/{levelId}": {
+      "schema": { "$ref": "#/entities/VipLevel" },
+      "description": "VIP loyalty level definitions."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Support tickets."
+    },
+    "/supportTickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TicketMessage" },
+      "description": "Support ticket messages."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Admin audit logs."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Global website/app configuration."
+    }
+  }
+}

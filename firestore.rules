@@ -1,0 +1,656 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email' in request.auth.token &&
+          'email_verified' in request.auth.token &&
+          request.auth.token.email == 'pavanraj60273@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    // 3. Entity validators
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'username', 'avatarId', 'email', 'role', 'suspended',
+               'soundEnabled', 'animationsEnabled', 'notificationsEnabled',
+               'privacyPublicProfile', 'vipLevel', 'xp', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'username', 'avatarId', 'email', 'role', 'suspended',
+               'soundEnabled', 'animationsEnabled', 'notificationsEnabled',
+               'privacyPublicProfile', 'vipLevel', 'xp', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.role in ['USER', 'ADMIN'] &&
+             data.suspended is bool &&
+             data.soundEnabled is bool &&
+             data.animationsEnabled is bool &&
+             data.notificationsEnabled is bool &&
+             data.privacyPublicProfile is bool &&
+             data.vipLevel in ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'ELITE'] &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserStats(data) {
+      return data.keys().hasAll([
+               'userId', 'gamesPlayed', 'gamesWon', 'totalVirtualPointsEarned',
+               'highestWin', 'currentStreak', 'longestStreak', 'slotsPlayed',
+               'roulettePlayed', 'blackjackPlayed', 'pokerPlayed', 'dicePlayed',
+               'crashPlayed', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'gamesPlayed', 'gamesWon', 'totalVirtualPointsEarned',
+               'highestWin', 'currentStreak', 'longestStreak', 'slotsPlayed',
+               'roulettePlayed', 'blackjackPlayed', 'pokerPlayed', 'dicePlayed',
+               'crashPlayed', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 &&
+             data.gamesWon is int && data.gamesWon >= 0 &&
+             data.totalVirtualPointsEarned is int && data.totalVirtualPointsEarned >= 0 &&
+             data.highestWin is int && data.highestWin >= 0 &&
+             data.currentStreak is int && data.currentStreak >= 0 &&
+             data.longestStreak is int && data.longestStreak >= 0 &&
+             data.slotsPlayed is int && data.slotsPlayed >= 0 &&
+             data.roulettePlayed is int && data.roulettePlayed >= 0 &&
+             data.blackjackPlayed is int && data.blackjackPlayed >= 0 &&
+             data.pokerPlayed is int && data.pokerPlayed >= 0 &&
+             data.dicePlayed is int && data.dicePlayed >= 0 &&
+             data.crashPlayed is int && data.crashPlayed >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVirtualWallet(data) {
+      return data.keys().hasAll([
+               'userId', 'balance', 'totalEarned', 'totalBonusClaimed',
+               'totalSpentInGames', 'lastDailyClaimDay', 'dailyStreak',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'balance', 'totalEarned', 'totalBonusClaimed',
+               'totalSpentInGames', 'lastDailyClaimDay', 'dailyStreak',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.balance is int && data.balance >= 0 && data.balance <= 100000000 &&
+             data.totalEarned is int && data.totalEarned >= 0 &&
+             data.totalBonusClaimed is int && data.totalBonusClaimed >= 0 &&
+             data.totalSpentInGames is int && data.totalSpentInGames >= 0 &&
+             data.lastDailyClaimDay is string && data.lastDailyClaimDay.size() <= 16 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 3650 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVirtualTransaction(data) {
+      return data.keys().hasAll([
+               'userId', 'type', 'amount', 'balanceAfter', 'description', 'gameId', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'type', 'amount', 'balanceAfter', 'description', 'gameId', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in [
+               'WELCOME_BONUS', 'GAME_PLAY', 'GAME_WIN', 'DAILY_REWARD',
+               'MISSION_REWARD', 'ACHIEVEMENT_REWARD', 'ADMIN_GRANT', 'ADMIN_DEDUCT'
+             ] &&
+             data.amount is int && data.amount >= -1000000 && data.amount <= 1000000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 160 &&
+             data.gameId is string && data.gameId.size() <= 32 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGameCatalogItem(data) {
+      return data.keys().hasAll([
+               'slug', 'title', 'category', 'description', 'badge',
+               'enabled', 'minStake', 'maxStake', 'sortOrder', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'slug', 'title', 'category', 'description', 'badge',
+               'enabled', 'minStake', 'maxStake', 'sortOrder', 'updatedAt'
+             ]) &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 32 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 48 &&
+             data.category in ['SLOTS', 'CASINO', 'LIVE_SIM', 'ORIGINALS'] &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 240 &&
+             data.badge is string && data.badge.size() <= 16 &&
+             data.enabled is bool &&
+             data.minStake is int && data.minStake >= 1 && data.minStake <= 10000 &&
+             data.maxStake is int && data.maxStake >= data.minStake && data.maxStake <= 100000 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGameSession(data) {
+      return data.keys().hasAll([
+               'userId', 'gameId', 'gameName', 'stake', 'payout',
+               'netChange', 'xpEarned', 'outcome', 'summary', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'gameId', 'gameName', 'stake', 'payout',
+               'netChange', 'xpEarned', 'outcome', 'summary', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.gameId in ['slots', 'roulette', 'blackjack', 'video_poker', 'dice', 'crash'] &&
+             data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 48 &&
+             data.stake is int && data.stake >= 10 && data.stake <= 100000 &&
+             data.payout is int && data.payout >= 0 && data.payout <= 1000000 &&
+             data.netChange is int && data.netChange >= -100000 && data.netChange <= 1000000 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000 &&
+             data.outcome in ['WIN', 'LOSS', 'DRAW'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+               'userId', 'username', 'avatarId', 'vipLevel', 'xp',
+               'virtualPoints', 'dailyPoints', 'weeklyPoints', 'monthlyPoints',
+               'gamesPlayed', 'publicVisible', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'username', 'avatarId', 'vipLevel', 'xp',
+               'virtualPoints', 'dailyPoints', 'weeklyPoints', 'monthlyPoints',
+               'gamesPlayed', 'publicVisible', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.vipLevel in ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'ELITE'] &&
+             data.xp is int && data.xp >= 0 &&
+             data.virtualPoints is int && data.virtualPoints >= 0 &&
+             data.dailyPoints is int && data.dailyPoints >= 0 &&
+             data.weeklyPoints is int && data.weeklyPoints >= 0 &&
+             data.monthlyPoints is int && data.monthlyPoints >= 0 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 &&
+             data.publicVisible is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyRewardClaim(data) {
+      return data.keys().hasAll(['userId', 'dayKey', 'streakDay', 'coinsAwarded', 'xpAwarded', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'dayKey', 'streakDay', 'coinsAwarded', 'xpAwarded', 'createdAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.dayKey is string && data.dayKey.size() == 10 &&
+             data.streakDay is int && data.streakDay >= 1 && data.streakDay <= 3650 &&
+             data.coinsAwarded is int && data.coinsAwarded >= 100 && data.coinsAwarded <= 50000 &&
+             data.xpAwarded is int && data.xpAwarded >= 0 && data.xpAwarded <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMission(data) {
+      return data.keys().hasAll([
+               'title', 'description', 'missionType', 'targetCount',
+               'rewardCoins', 'rewardXp', 'active', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'title', 'description', 'missionType', 'targetCount',
+               'rewardCoins', 'rewardXp', 'active', 'updatedAt'
+             ]) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 64 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 200 &&
+             data.missionType is string && data.missionType.size() >= 2 && data.missionType.size() <= 32 &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 1000 &&
+             data.rewardCoins is int && data.rewardCoins >= 50 && data.rewardCoins <= 50000 &&
+             data.rewardXp is int && data.rewardXp >= 10 && data.rewardXp <= 1000 &&
+             data.active is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMissionProgress(data) {
+      return data.keys().hasAll(['missionId', 'progress', 'targetCount', 'claimed', 'updatedAt']) &&
+             data.keys().hasOnly(['missionId', 'progress', 'targetCount', 'claimed', 'updatedAt']) &&
+             data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 64 &&
+             data.progress is int && data.progress >= 0 && data.progress <= 10000 &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 1000 &&
+             data.claimed is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll([
+               'title', 'description', 'iconKey', 'rewardCoins',
+               'rewardXp', 'threshold', 'category', 'active', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'title', 'description', 'iconKey', 'rewardCoins',
+               'rewardXp', 'threshold', 'category', 'active', 'updatedAt'
+             ]) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 64 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 200 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 32 &&
+             data.rewardCoins is int && data.rewardCoins >= 50 && data.rewardCoins <= 50000 &&
+             data.rewardXp is int && data.rewardXp >= 10 && data.rewardXp <= 1000 &&
+             data.threshold is int && data.threshold >= 1 && data.threshold <= 1000000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 32 &&
+             data.active is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUnlockedAchievement(data) {
+      return data.keys().hasAll(['achievementId', 'title', 'rewardCoins', 'rewardXp', 'createdAt']) &&
+             data.keys().hasOnly(['achievementId', 'title', 'rewardCoins', 'rewardXp', 'createdAt']) &&
+             data.achievementId is string && data.achievementId.size() >= 1 && data.achievementId.size() <= 64 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 64 &&
+             data.rewardCoins is int && data.rewardCoins >= 50 && data.rewardCoins <= 50000 &&
+             data.rewardXp is int && data.rewardXp >= 10 && data.rewardXp <= 1000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidVipLevel(data) {
+      return data.keys().hasAll(['levelId', 'name', 'rank', 'minXp', 'perkSummary', 'active', 'updatedAt']) &&
+             data.keys().hasOnly(['levelId', 'name', 'rank', 'minXp', 'perkSummary', 'active', 'updatedAt']) &&
+             data.levelId is string && data.levelId.size() >= 1 && data.levelId.size() <= 24 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 32 &&
+             data.rank is int && data.rank >= 1 && data.rank <= 6 &&
+             data.minXp is int && data.minXp >= 0 &&
+             data.perkSummary is string && data.perkSummary.size() >= 1 && data.perkSummary.size() <= 200 &&
+             data.active is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'message', 'category', 'active', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['title', 'message', 'category', 'active', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 300 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 32 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll(['userId', 'username', 'category', 'subject', 'status', 'lastMessage', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'username', 'category', 'subject', 'status', 'lastMessage', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 32 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 100 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'CLOSED'] &&
+             data.lastMessage is string && data.lastMessage.size() >= 1 && data.lastMessage.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTicketMessage(data) {
+      return data.keys().hasAll(['ticketOwnerId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt']) &&
+             data.keys().hasOnly(['ticketOwnerId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt']) &&
+             data.ticketOwnerId is string && data.ticketOwnerId.size() >= 1 && data.ticketOwnerId.size() <= 128 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 32 &&
+             data.senderRole in ['USER', 'ADMIN'] &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotificationItem(data) {
+      return data.keys().hasAll(['title', 'body', 'category', 'read', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'body', 'category', 'read', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 240 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 32 &&
+             data.read is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAdminLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminEmail', 'action', 'targetId', 'details', 'createdAt']) &&
+             data.keys().hasOnly(['adminUid', 'adminEmail', 'action', 'targetId', 'details', 'createdAt']) &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.adminEmail is string && data.adminEmail.size() >= 1 && data.adminEmail.size() <= 160 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 64 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 300 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll(['appTitle', 'tagline', 'maintenanceMode', 'supportEmail', 'supportHours', 'dailyBaseReward', 'active', 'updatedAt']) &&
+             data.keys().hasOnly(['appTitle', 'tagline', 'maintenanceMode', 'supportEmail', 'supportHours', 'dailyBaseReward', 'active', 'updatedAt']) &&
+             data.appTitle is string && data.appTitle.size() >= 2 && data.appTitle.size() <= 30 &&
+             data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 80 &&
+             data.maintenanceMode is bool &&
+             data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 120 &&
+             data.supportHours is string && data.supportHours.size() >= 2 && data.supportHours.size() <= 80 &&
+             data.dailyBaseReward is int && data.dailyBaseReward >= 100 && data.dailyBaseReward <= 25000 &&
+             data.active is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. Collection rules
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminDoc(incoming());
+      allow delete: if isAdmin() && isValidId(userId) && request.auth.uid != userId;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'USER' &&
+                       incoming().suspended == false &&
+                       incoming().vipLevel == 'BRONZE' &&
+                       incoming().xp == 0 &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().suspended == existing().suspended &&
+                           incoming().xp >= existing().xp &&
+                           incoming().xp <= existing().xp + 1000 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'username', 'avatarId', 'soundEnabled', 'animationsEnabled',
+                             'notificationsEnabled', 'privacyPublicProfile', 'vipLevel', 'xp', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if false;
+
+      match /missionProgress/{missionId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(missionId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(missionId) &&
+                         incoming().missionId == missionId &&
+                         incoming().claimed == false &&
+                         isValidMissionProgress(incoming());
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(missionId) &&
+                         isValidMissionProgress(incoming()) &&
+                         incoming().missionId == existing().missionId &&
+                         incoming().progress >= existing().progress &&
+                         (existing().claimed == false || incoming().claimed == true) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['progress', 'targetCount', 'claimed', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /unlockedAchievements/{achievementId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(achievementId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(achievementId) &&
+                         incoming().achievementId == achievementId &&
+                         isValidUnlockedAchievement(incoming());
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(notificationId) &&
+                         isValidNotificationItem(incoming());
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(notificationId) &&
+                         isValidNotificationItem(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(notificationId);
+      }
+    }
+
+    match /userStats/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().gamesPlayed == 0 &&
+                       incoming().gamesWon == 0 &&
+                       incoming().totalVirtualPointsEarned == 0 &&
+                       isValidUserStats(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserStats(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().gamesPlayed >= existing().gamesPlayed &&
+                           incoming().gamesPlayed <= existing().gamesPlayed + 1 &&
+                           incoming().gamesWon >= existing().gamesWon &&
+                           incoming().gamesWon <= existing().gamesWon + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'gamesPlayed', 'gamesWon', 'totalVirtualPointsEarned', 'highestWin',
+                             'currentStreak', 'longestStreak', 'slotsPlayed', 'roulettePlayed',
+                             'blackjackPlayed', 'pokerPlayed', 'dicePlayed', 'crashPlayed', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    match /virtualWallets/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().balance == 10000 &&
+                       incoming().totalEarned == 10000 &&
+                       incoming().totalBonusClaimed == 10000 &&
+                       incoming().totalSpentInGames == 0 &&
+                       incoming().dailyStreak == 0 &&
+                       isValidVirtualWallet(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidVirtualWallet(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().balance <= existing().balance + 500000 &&
+                           incoming().totalEarned >= existing().totalEarned &&
+                           incoming().totalBonusClaimed >= existing().totalBonusClaimed &&
+                           incoming().totalBonusClaimed <= existing().totalBonusClaimed + 25000 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'balance', 'totalEarned', 'totalBonusClaimed', 'totalSpentInGames',
+                             'lastDailyClaimDay', 'dailyStreak', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    match /virtualTransactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(txId) && isValidVirtualTransaction(incoming()) && (
+                       isAdmin() ||
+                       (incoming().userId == request.auth.uid && !(incoming().type in ['ADMIN_GRANT', 'ADMIN_DEDUCT']))
+                     );
+      allow update, delete: if false;
+    }
+
+    match /games/{gameId} {
+      allow get: if isSignedIn() && isValidId(gameId) && (existing().enabled == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.enabled == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(gameId) && isValidGameCatalogItem(incoming());
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    match /gameSessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(sessionId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidGameSession(incoming());
+      allow update, delete: if false;
+    }
+
+    match /leaderboards/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().publicVisible == true || isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.publicVisible == true || isAdmin());
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().xp == 0 &&
+                       incoming().virtualPoints == 10000 &&
+                       isValidLeaderboardEntry(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().xp >= existing().xp &&
+                           incoming().xp <= existing().xp + 1000 &&
+                           incoming().virtualPoints <= existing().virtualPoints + 500000 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'username', 'avatarId', 'vipLevel', 'xp', 'virtualPoints',
+                             'dailyPoints', 'weeklyPoints', 'monthlyPoints', 'gamesPlayed',
+                             'publicVisible', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /dailyRewards/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(claimId) &&
+                       claimId == (request.auth.uid + '_' + incoming().dayKey) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidDailyRewardClaim(incoming());
+      allow update, delete: if false;
+    }
+
+    match /missions/{missionId} {
+      allow get: if isSignedIn() && isValidId(missionId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(missionId) && isValidMission(incoming());
+      allow delete: if isAdmin() && isValidId(missionId);
+    }
+
+    match /achievements/{achievementId} {
+      allow get: if isSignedIn() && isValidId(achievementId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(achievementId) && isValidAchievement(incoming());
+      allow delete: if isAdmin() && isValidId(achievementId);
+    }
+
+    match /vipLevels/{levelId} {
+      allow get: if isSignedIn() && isValidId(levelId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(levelId) && isValidVipLevel(incoming());
+      allow delete: if isAdmin() && isValidId(levelId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(announcementId) && isValidAnnouncement(incoming());
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       isValidSupportTicket(incoming());
+      allow update: if isSignedIn() && isValidId(ticketId) && isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status != 'CLOSED' &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'updatedAt'])
+                         )
+                       );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(ticketId) && isValidId(messageId) &&
+                      (existing().ticketOwnerId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && isValidId(ticketId) &&
+                       (resource.data.ticketOwnerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(ticketId) && isValidId(messageId) &&
+                         isValidTicketMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/supportTickets/$(ticketId)) && (
+                           (
+                             isAdmin() &&
+                             incoming().senderId == request.auth.uid &&
+                             incoming().senderRole == 'ADMIN' &&
+                             incoming().ticketOwnerId == get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.userId
+                           ) ||
+                           (
+                             get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.userId == request.auth.uid &&
+                             get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.status != 'CLOSED' &&
+                             incoming().ticketOwnerId == request.auth.uid &&
+                             incoming().senderId == request.auth.uid &&
+                             incoming().senderRole == 'USER'
+                           )
+                         );
+        allow update, delete: if false;
+      }
+    }
+
+    match /adminLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       isValidAdminLog(incoming());
+      allow update, delete: if false;
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidAdminSettings(incoming());
+      allow delete: if false;
+    }
+  }
+}

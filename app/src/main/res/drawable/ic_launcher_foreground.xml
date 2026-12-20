@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gold VELORA Crown silhouette centered in 66dp safe zone (21..87) -->
+    <path
+        android:fillColor="#FFFFD166"
+        android:pathData="M27,69 L24,38 L39,50 L54,30 L69,50 L84,38 L81,69 Z" />
+    <!-- Crown base bar -->
+    <path
+        android:fillColor="#FFE5A93B"
+        android:pathData="M27,71 L81,71 L79,77 L29,77 Z" />
+    <!-- Neon Green Emerald Diamond inside Crown -->
+    <path
+        android:fillColor="#FFA3FF12"
+        android:pathData="M54,45 L62,56 L54,65 L46,56 Z" />
+    <!-- Crown Jewel accents -->
+    <path
+        android:fillColor="#FFA3FF12"
+        android:pathData="M54,25 A3,3 0 1,1 53.9,25 Z" />
+    <path
+        android:fillColor="#FF65E600"
+        android:pathData="M24,33 A2.5,2.5 0 1,1 23.9,33 Z" />
+    <path
+        android:fillColor="#FF65E600"
+        android:pathData="M84,33 A2.5,2.5 0 1,1 83.9,33 Z" />
+</vector>
